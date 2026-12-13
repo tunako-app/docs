@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The shared services (PostgreSQL, NATS, OpenFGA) and the authorization model come from the platform.
+      - uses: actions/checkout@v4
+        with:
+          repository: tunako-app/platform
+          path: platform
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Start the shared services
+        working-directory: platform
+        run: npm ci && npm run stack:services && npm run seed
+      # The editing engine the live tests talk to: Collabora Online (CODE), with a random admin password.
+      - name: Start Collabora
+        run: |
+          node dev/env.mjs
+          docker compose --env-file .env.dev -f compose.dev.yaml up -d --wait
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npx biome ci .
+      # The suite, with the real engine: the editor loads a document through /wopi and a save comes back through PutFile.
+      - run: npm test
+        env:
+          PLATFORM_DIR: ${{ github.workspace }}/platform
+          DOCS_ENGINE_LIVE: "1"
+      - name: Engine logs on failure
+        if: failure()
+        run: docker compose --env-file .env.dev -f compose.dev.yaml logs --tail 200 collabora | grep -v Pre-read
