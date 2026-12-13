@@ -28,6 +28,8 @@ export interface Doc {
   lastModifiedAt?: string;
   myRole: Level;
   state: 'idle' | 'editing' | 'signature-pending' | 'signed';
+  /** User ids with an open editor session. */
+  editors?: string[];
   unsupported?: number;
   signature?: SignatureState | null;
   share?: { sharedBy: string; sharedAt: string };

@@ -419,8 +419,13 @@ export function EditorPage() {
   }, [session]);
 
   const d = doc.data;
+  // The caller's own open editor is not a reason to hide the button (it is where the person is when they send the
+  // quote): somebody else editing is, their unsaved changes would not be in the frozen PDF.
+  const onlyMeEditing = d?.state === 'editing' && (d.editors ?? []).every((e) => e === session?.user.id);
   const canSign =
-    !!config.data?.apps.sign && (d?.myRole === 'owner' || d?.myRole === 'editor') && d?.state === 'idle';
+    !!config.data?.apps.sign &&
+    (d?.myRole === 'owner' || d?.myRole === 'editor') &&
+    (d?.state === 'idle' || onlyMeEditing);
   const readOnlyWhy = session?.reason
     ? (
         {
