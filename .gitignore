@@ -1,0 +1,7 @@
+*.log
+.env
+.env.dev
+dist
+node_modules
+web/dist
+web/public/
