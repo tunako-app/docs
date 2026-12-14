@@ -122,6 +122,17 @@ d('real Collabora', () => {
     try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       browserPage = page;
+      // The engine opens a "what is new" dialog over the document once per browser and per engine version, a few
+      // seconds after loading. It took the keystrokes of this test whenever it came up late (a slow runner). The
+      // engine skips it when its own preferences say it was dismissed today, so say that before the editor loads.
+      await page.addInitScript(() => {
+        try {
+          localStorage.setItem('WSDWelcomeDisabled', 'true');
+          localStorage.setItem('WSDWelcomeDisabledDate', new Date().toDateString().replaceAll(' ', '-'));
+        } catch {
+          // a frame without storage: nothing to do
+        }
+      });
       await page.goto(`http://127.0.0.1:${(host.address() as AddressInfo).port}/`);
       // The engine fetched the file through our GetFile (as the person), then locked it.
       await waitFor(
@@ -137,16 +148,24 @@ d('real Collabora', () => {
         30_000,
       );
       expect((await t.get('claire', '/api/documents/live1/editors')).body.editorsInUse).toBe(1);
-      await page.waitForTimeout(6000);
-      const welcome = page.frames().find((f) => f.url().includes('welcome'));
-      if (welcome) await page.mouse.click(962, 164).catch(() => undefined); // close the welcome dialog
-      await page.waitForTimeout(800);
-      await page.mouse.click(400, 383); // into the page
+      // Ready means the engine has drawn the document canvas: wait for that, not for a fixed time.
+      const editor = page.frameLocator('iframe[name=ed]');
+      const canvas = editor.locator('#document-canvas');
+      await canvas.waitFor({ state: 'visible', timeout: 90_000 });
+      await page.waitForTimeout(2000); // the first tiles and the cursor
+      const box = await canvas.boundingBox();
+      if (!box) throw new Error('the editor canvas has no box');
+      // A plain mouse click at the canvas: the engine repaints it constantly, so it never counts as "stable".
+      await page.mouse.click(box.x + box.width / 2, box.y + 200); // into the page
       await page.keyboard.type(' Ajout depuis Playwright.');
       await page.waitForTimeout(1500);
-      await page.mouse.click(54, 17); // the save button of the engine's toolbar: forces the save instead of waiting for the autosave
+      await page.keyboard.press('Control+s'); // forces the save instead of waiting for the autosave
       if (process.env.DOCS_SHOT) await page.screenshot({ path: process.env.DOCS_SHOT });
-      await waitFor(() => (t.drive.files.get('live1')?.versions.length ?? 1) >= 2, 60_000);
+      const sentence = () =>
+        (t.drive.files.get('live1')?.versions ?? []).some((v: { bytes: Buffer }) =>
+          text(readZip(v.bytes), 'word/document.xml').includes('Ajout depuis Playwright.'),
+        );
+      await waitFor(sentence, 60_000);
       const saved = t.drive.last('live1');
       expect(saved.createdBy).toBe('claire');
       expect(text(readZip(saved.bytes), 'word/document.xml')).toContain('Ajout depuis Playwright.');
