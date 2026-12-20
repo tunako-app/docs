@@ -51,6 +51,12 @@ The engine settings can also be changed in the admin screen (saved in the databa
 
 `npm test` runs against the stack: WOPI (a scripted client plays the calls Collabora makes), the API, signing, admin. With `DOCS_ENGINE_LIVE=1` and the engine up, `test/engine.live.spec.ts` drives the real Collabora in a browser: the editor loads a document through our `/wopi` paths and a typed sentence comes back through PutFile as a new Drive version.
 
+## Image
+
+Pushing a tag `v*` (for example `git tag v2026.12.1 && git push origin v2026.12.1`) runs `.github/workflows/release.yml`,
+which publishes `ghcr.io/tunako-app/docs:<version>` and `:latest` for `linux/amd64` and `linux/arm64`, with a provenance
+attestation. The image listens on port 5108.
+
 ## How it fits in the suite
 
 - One account for every app, through [Tunako ID](https://github.com/tunako-app/id).
