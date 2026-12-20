@@ -1,8 +1,22 @@
 /* Tunako Docs: the look of the mockups, in the Récif tokens of @tunako/ui. Only the Tunako frame is ours. */
+/* The frame is the window: the Tunako bar and the app header stay put, only the content scrolls (a phone keeps the
+   document scroll, its tab bar is fixed to the window). `dvh` is the visible height, which `vh` is not on a browser
+   whose toolbar comes and goes. The gutter keeps the content column centred at 1376px while the scrollbar sits at
+   the window's edge. */
 .dc-shell {
+  --dc-gutter: max(32px, calc((100vw - 1312px) / 2));
   min-height: 100%;
   height: auto;
   background: var(--background);
+}
+@media (min-width: 640px) {
+  .dc-shell {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    /* A visually hidden label placed against the document would escape this overflow and scroll it again. */
+    position: relative;
+  }
 }
 .dc-appbar {
   display: flex;
@@ -13,6 +27,7 @@
   border-bottom: 1px solid var(--border);
   min-height: 56px;
   overflow-x: auto;
+  flex: none;
 }
 .dc-appbar__name {
   display: inline-flex;
@@ -50,6 +65,14 @@
 .dc-main {
   width: 100%;
   flex: 1;
+}
+@media (min-width: 640px) {
+  /* The page inside is capped and centred; this element is full width so that its scrollbar is the window's. */
+  .dc-main {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+  }
 }
 .dc-page {
   max-width: 1376px;
@@ -409,6 +432,13 @@
   flex-direction: column;
   min-height: calc(100vh - 57px);
 }
+@media (min-width: 640px) {
+  /* The editor fills the content area exactly: the bar above it never scrolls, the engine's own frame does. */
+  .dc-editor {
+    height: 100%;
+    min-height: 0;
+  }
+}
 .dc-ebar {
   display: flex;
   align-items: center;
@@ -460,6 +490,12 @@
   border: 0;
   width: 100%;
   min-height: 600px;
+}
+@media (min-width: 640px) {
+  .dc-work,
+  .dc-frame iframe {
+    min-height: 0;
+  }
 }
 .dc-panel {
   width: 380px;
