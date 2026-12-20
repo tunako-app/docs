@@ -148,17 +148,14 @@ d('real Collabora', () => {
         30_000,
       );
       expect((await t.get('claire', '/api/documents/live1/editors')).body.editorsInUse).toBe(1);
-      // Ready means the engine has drawn the document canvas: wait for that, not for a fixed time.
+      // Ready means the engine has loaded the document: its status bar then shows the word count.
       const editor = page.frameLocator('iframe[name=ed]');
-      const canvas = editor.locator('#document-canvas');
-      await canvas.waitFor({ state: 'visible', timeout: 90_000 });
-      await page.waitForTimeout(2000); // the first tiles and the cursor
-      const box = await canvas.boundingBox();
-      if (!box) throw new Error('the editor canvas has no box');
-      // A plain mouse click at the canvas: the engine repaints it constantly, so it never counts as "stable".
-      await page.mouse.click(box.x + box.width / 2, box.y + 200); // into the page
+      await editor.locator('#StateWordCount').filter({ hasText: /\d/ }).waitFor({ timeout: 90_000 });
+      // Focus the engine's text input, do not click in the page. The engine applies a click a moment later, so a
+      // sentence typed right after one was cut in two on a slow runner: " Aj" where the cursor was, the rest where
+      // the click landed, and the whole sentence was in no version.
+      await editor.locator('#clipboard-area').focus();
       await page.keyboard.type(' Ajout depuis Playwright.');
-      await page.waitForTimeout(1500);
       await page.keyboard.press('Control+s'); // forces the save instead of waiting for the autosave
       if (process.env.DOCS_SHOT) await page.screenshot({ path: process.env.DOCS_SHOT });
       const sentence = () =>
